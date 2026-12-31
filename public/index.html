@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#e9f0e0">
+<title>Peel the Earth 3D — 잔디를 벗겨 세계 지도를 채워요</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233f7d4a'/%3E%3Cpath d='M8 23c2.5-6 6.5-9.5 15-11-1 8.5-5.5 12.5-11 12.5-1.6 0-3-.5-4-1.5Z' fill='%23e8f2d4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/css/style.css?v=1.0.0">
+</head>
+<body>
+<div id="app">
+  <canvas id="game-canvas"></canvas>
+  <div id="fx-layer"></div>
+
+  <div id="loading-screen">
+    <div class="ld-card">
+      <span class="ld-logo" id="ld-logo"></span>
+      <div class="ld-title">Peel the Earth <em>3D</em></div>
+      <div class="ld-bar"><i></i></div>
+      <div id="ld-text">잔디밭을 준비하는 중…</div>
+    </div>
+  </div>
+
+  <header id="hud" class="hud hidden">
+    <div class="hud-left">
+      <div class="card brand-card">
+        <span class="brand-logo" id="brand-logo"></span>
+        <div class="brand-text"><strong>Peel the Earth</strong><span>3D</span></div>
+      </div>
+      <div class="card room-card">
+        <span class="room-label">방</span>
+        <span class="room-code" id="room-code">—</span>
+        <span class="room-online" title="접속 인원"><i id="online-dots"></i><b id="online-count">1</b>/4</span>
+        <button id="share-btn" class="icon-btn" title="초대 링크 복사" aria-label="초대 링크 복사"></button>
+      </div>
+    </div>
+
+    <div class="hud-center">
+      <div class="card prog-card">
+        <div class="prog-head"><span class="prog-name">잔디 벗김</span><b id="yard-pct">0.0%</b></div>
+        <div class="bar"><i id="yard-bar"></i></div>
+      </div>
+      <div class="card prog-card">
+        <div class="prog-head"><span class="prog-name">세계 지도</span><b id="map-pct">0.0%</b></div>
+        <div class="bar map"><i id="map-bar"></i></div>
+      </div>
+    </div>
+
+    <div class="hud-right">
+      <div class="card money-card">
+        <div class="money-row"><span class="coin-ic" id="coin-ic"></span><b id="balance">$0</b></div>
+        <div class="money-sub"><span>가방 <b id="bag">0/40</b> cm²</span><span class="mini-bar"><i id="bag-bar"></i></span></div>
+      </div>
+      <div class="hud-btns">
+        <button id="sound-btn" class="icon-btn card-btn" aria-label="소리 켜기/끄기" title="소리"></button>
+        <button id="chat-btn" class="icon-btn card-btn" aria-label="채팅" title="채팅"></button>
+        <button id="shop-btn" class="card-btn shop-btn"><span id="shop-ic" class="bt-ic"></span><span class="shop-label">도구 상점</span></button>
+      </div>
+    </div>
+  </header>
+
+  <div id="chat-toast"></div>
+
+  <div id="joystick" class="joystick hidden" aria-label="이동 조이스틱">
+    <div class="joy-ring"></div>
+    <div class="joy-knob" id="joy-knob"></div>
+  </div>
+
+  <div id="action-wrap" class="hidden">
+    <button id="action-btn" class="action-btn" aria-label="벗기기 / 붙이기">
+      <span class="act-ring">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <circle class="ring-bg" cx="32" cy="32" r="28"></circle>
+          <circle id="act-ring-fg" class="ring-fg" cx="32" cy="32" r="28"></circle>
+        </svg>
+      </span>
+      <span class="act-inner"><span id="act-ic" class="act-ic"></span><span id="act-label">벗기기</span></span>
+    </button>
+  </div>
+
+  <div id="hint-bar" class="hidden">WASD / 방향키 이동 · <b>Space</b> 누르고 벗기기 · 드래그로 화면 회전 · 휠로 확대</div>
+
+  <!-- 도구 상점 -->
+  <div id="shop-backdrop" class="backdrop hidden"></div>
+  <aside id="shop-panel" class="panel shop hidden" aria-label="도구 상점">
+    <div class="panel-head">
+      <div>
+        <h2>도구 상점</h2>
+        <p class="panel-sub">잔디를 벗겨 번 돈으로 더 넓고 빠르게</p>
+      </div>
+      <div class="panel-head-right">
+        <span class="panel-balance">$<b id="shop-balance">0</b></span>
+        <button id="shop-close" class="icon-btn panel-close" aria-label="닫기"></button>
+      </div>
+    </div>
+    <div class="panel-scroll">
+      <h3 class="sec-title">도구 <span>6종</span></h3>
+      <div id="tool-list" class="tool-list"></div>
+      <h3 class="sec-title">업그레이드</h3>
+      <div id="upgrade-list" class="upgrade-list"></div>
+    </div>
+  </aside>
+
+  <!-- 채팅 -->
+  <section id="chat-panel" class="panel chat hidden" aria-label="채팅">
+    <div class="panel-head">
+      <div><h2>채팅</h2><p class="panel-sub">같은 잔디밭 친구들에게 한마디</p></div>
+      <button id="chat-close" class="icon-btn panel-close" aria-label="닫기"></button>
+    </div>
+    <div id="chat-log" class="chat-log"></div>
+    <form id="chat-form" class="chat-form" autocomplete="off">
+      <input id="chat-input" type="text" maxlength="80" placeholder="짧은 메시지 보내기…">
+      <button type="submit" id="chat-send" class="send-btn" aria-label="보내기"></button>
+    </form>
+  </section>
+
+  <!-- 입장 모달 -->
+  <div id="entry-modal" class="modal">
+    <div class="entry-card">
+      <div class="entry-brand">
+        <span class="entry-logo" id="entry-logo"></span>
+        <div>
+          <h1>Peel the Earth <em>3D</em></h1>
+          <p>잔디를 벗겨 세계 지도에 붙이면 1 cm²마다 $1</p>
+        </div>
+      </div>
+      <ul class="entry-steps">
+        <li><b>1</b><span>햇살 좋은 잔디밭에서 잔디를 벗겨요</span></li>
+        <li><b>2</b><span>가방에 담아 <strong>세계 지도</strong> 게시판에 붙여요</span></li>
+        <li><b>3</b><span>번 돈으로 도구 상점에서 더 좋은 도구를 사요</span></li>
+      </ul>
+      <label class="field"><span>닉네임</span>
+        <input id="name-input" type="text" maxlength="12" placeholder="정원사" autocomplete="off">
+      </label>
+      <label class="field"><span>방 코드 <small>비우면 공개 잔디밭에 입장</small></span>
+        <input id="room-input" type="text" maxlength="10" placeholder="공개 잔디밭" autocomplete="off" autocapitalize="characters">
+      </label>
+      <div id="entry-error" class="entry-error"></div>
+      <button id="join-btn" class="primary-btn">잔디밭 입장</button>
+      <button id="new-room-btn" class="ghost-btn">새 방 만들기 (친구 초대용 코드)</button>
+      <p class="entry-foot">1–4인 온라인 협동 · 최대 4명이 같은 잔디밭에서 함께 벗겨요</p>
+    </div>
+  </div>
+
+  <!-- 완료 모달 -->
+  <div id="complete-modal" class="modal hidden">
+    <div class="complete-card">
+      <div class="complete-badge" id="complete-badge"></div>
+      <h2>잔디밭을 모두 벗겼어요!</h2>
+      <p class="complete-sub">벗긴 잔디 <b>2,304 cm²</b>가 세계 지도를 초록으로 덮었어요.</p>
+      <div class="stat-grid">
+        <div class="stat"><span>총 수익</span><b id="stat-earned">$0</b></div>
+        <div class="stat"><span>벗긴 면적</span><b id="stat-area">0 cm²</b></div>
+        <div class="stat"><span>소요 시간</span><b id="stat-time">00:00</b></div>
+      </div>
+      <div class="contrib">
+        <h3>플레이어 기여</h3>
+        <div id="contrib-list"></div>
+      </div>
+      <div class="complete-actions">
+        <button id="new-yard-btn" class="primary-btn">새 잔디밭 시작</button>
+        <button id="close-complete-btn" class="ghost-btn">구경하기</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+</div>
+<script type="module" src="/js/main.js?v=1.0.0"></script>
+</body>
+</html>
