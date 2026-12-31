@@ -4,53 +4,67 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#e9f0e0">
-<title>Peel the Earth 3D — 잔디를 벗겨 세계 지도를 채워요</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233f7d4a'/%3E%3Cpath d='M8 23c2.5-6 6.5-9.5 15-11-1 8.5-5.5 12.5-11 12.5-1.6 0-3-.5-4-1.5Z' fill='%23e8f2d4'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="/css/style.css?v=1.0.0">
+<title>Peel the Earth 3D — 지구를 통째로 벗겨내는 행성 규모 박피 게임</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%232f6b8f'/%3E%3Cpath d='M5 19c4-5.5 11-8 22-7 0 7-5.5 12.5-13 13-4 .3-7-1.5-9-6Z' fill='%23e8f2d4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/css/style.css?v=2.0.0">
 </head>
 <body>
 <div id="app">
   <canvas id="game-canvas"></canvas>
-  <div id="fx-layer"></div>
+  <div id="fx-layer">
+    <div id="globe-pins"></div>
+    <div id="globe-tip" class="globe-tip hidden"></div>
+  </div>
 
   <div id="loading-screen">
     <div class="ld-card">
       <span class="ld-logo" id="ld-logo"></span>
       <div class="ld-title">Peel the Earth <em>3D</em></div>
       <div class="ld-bar"><i></i></div>
-      <div id="ld-text">잔디밭을 준비하는 중…</div>
+      <div id="ld-text">행성 지형을 준비하는 중…</div>
     </div>
   </div>
 
   <header id="hud" class="hud hidden">
     <div class="hud-left">
-      <div class="card brand-card">
-        <span class="brand-logo" id="brand-logo"></span>
-        <div class="brand-text"><strong>Peel the Earth</strong><span>3D</span></div>
+      <div class="brand-row">
+        <div class="card brand-card">
+          <span class="brand-logo" id="brand-logo"></span>
+          <div class="brand-text"><strong>Peel the Earth</strong><span>3D</span><i class="ver-tag">v2</i></div>
+        </div>
+        <div class="card room-card">
+          <span class="room-label">방</span>
+          <span class="room-code" id="room-code">—</span>
+          <span class="room-online" title="접속 인원"><i id="online-dots"></i><b id="online-count">1</b>/4</span>
+          <button id="share-btn" class="icon-btn" title="초대 링크 복사" aria-label="초대 링크 복사"></button>
+        </div>
       </div>
-      <div class="card room-card">
-        <span class="room-label">방</span>
-        <span class="room-code" id="room-code">—</span>
-        <span class="room-online" title="접속 인원"><i id="online-dots"></i><b id="online-count">1</b>/4</span>
-        <button id="share-btn" class="icon-btn" title="초대 링크 복사" aria-label="초대 링크 복사"></button>
+      <div class="card loc-card">
+        <span class="biome-dot" id="biome-dot"></span>
+        <div class="loc-main">
+          <div class="loc-row"><b id="country-name">대한민국</b><span class="biome-chip" id="biome-chip"></span><span class="loc-coord" id="latlon">36.43°N 127.82°E</span></div>
+          <div class="loc-sub"><span id="loc-area">98,983 km²</span><span class="sep"></span><span id="loc-tool">맨손</span></div>
+        </div>
       </div>
     </div>
 
     <div class="hud-center">
       <div class="card prog-card">
-        <div class="prog-head"><span class="prog-name">잔디 벗김</span><b id="yard-pct">0.0%</b></div>
-        <div class="bar"><i id="yard-bar"></i></div>
-      </div>
-      <div class="card prog-card">
-        <div class="prog-head"><span class="prog-name">세계 지도</span><b id="map-pct">0.0%</b></div>
-        <div class="bar map"><i id="map-bar"></i></div>
+        <div class="prog-row">
+          <span class="prog-name">국가 박피</span><b id="country-pct">0%</b>
+          <span class="bar"><i id="country-bar"></i></span>
+        </div>
+        <div class="prog-row">
+          <span class="prog-name">지구 피복</span><b id="earth-pct">0%</b>
+          <span class="bar earth"><i id="earth-bar"></i></span>
+        </div>
       </div>
     </div>
 
     <div class="hud-right">
       <div class="card money-card">
         <div class="money-row"><span class="coin-ic" id="coin-ic"></span><b id="balance">$0</b></div>
-        <div class="money-sub"><span>가방 <b id="bag">0/40</b> cm²</span><span class="mini-bar"><i id="bag-bar"></i></span></div>
+        <div class="money-sub"><span>저장고 <b id="bag">0 / 40 cm²</b></span><span class="mini-bar"><i id="bag-bar"></i></span></div>
       </div>
       <div class="hud-btns">
         <button id="sound-btn" class="icon-btn card-btn" aria-label="소리 켜기/끄기" title="소리"></button>
@@ -59,6 +73,55 @@
       </div>
     </div>
   </header>
+
+  <!-- 시점 전환 (1인칭 / 3인칭 / 지구본) -->
+  <div id="cam-modes" class="seg hidden" role="tablist" aria-label="시점 전환">
+    <button id="cam-fp" class="seg-btn" data-mode="fp" role="tab"><span class="seg-ic" id="ic-fp"></span><span>1인칭</span></button>
+    <button id="cam-tp" class="seg-btn active" data-mode="tp" role="tab"><span class="seg-ic" id="ic-tp"></span><span>3인칭</span></button>
+    <button id="cam-globe" class="seg-btn" data-mode="globe" role="tab"><span class="seg-ic" id="ic-globe"></span><span>지구본</span></button>
+  </div>
+
+  <!-- 지도 테이블 나침반 · 귀환 -->
+  <button id="wayhome" class="card wayhome hidden" title="지도 테이블로 이동 (H)">
+    <span class="compass"><span id="compass-arrow"></span></span>
+    <span class="wayhome-text"><b id="home-label">지도 테이블</b><em id="home-dist">0 m</em></span>
+    <span class="wayhome-go" id="wayhome-ic"></span>
+  </button>
+
+  <!-- 지구본 UI -->
+  <div id="globe-ui" class="hidden">
+    <div class="card globe-stats">
+      <div class="gs-title">지구 피복 <b id="gs-earth-pct">0%</b></div>
+      <div class="bar earth"><i id="gs-earth-bar"></i></div>
+      <div class="gs-rows">
+        <span>벗긴 면적 <b id="gs-area">0 km²</b></span>
+        <span>완료 국가 <b id="gs-done">0</b></span>
+      </div>
+    </div>
+    <div class="globe-right">
+      <div class="globe-search-wrap">
+        <input id="globe-search" type="text" placeholder="나라 검색 (이름·영문·코드)" autocomplete="off" aria-label="나라 검색">
+        <div id="globe-results" class="globe-results hidden"></div>
+      </div>
+      <div class="card globe-card" id="globe-card">
+        <div class="gc-head">
+          <span class="biome-dot" id="gc-dot"></span>
+          <div class="gc-names"><b id="gc-name">대한민국</b><span id="gc-en">South Korea</span></div>
+          <span class="biome-chip" id="gc-biome">평원</span>
+        </div>
+        <div class="gc-grid">
+          <div><span>대륙</span><b id="gc-cont">아시아</b></div>
+          <div><span>면적</span><b id="gc-area">98,983 km²</b></div>
+          <div><span>박피율</span><b id="gc-peeled">0%</b></div>
+          <div><span>펌핑</span><b id="gc-pumped">0%</b></div>
+        </div>
+        <div class="gc-bar"><i id="gc-bar"></i></div>
+        <div class="gc-status" id="gc-status">아직 아무도 손대지 않았어요</div>
+        <button id="globe-travel-btn" class="primary-btn small">이 나라로 이동</button>
+      </div>
+    </div>
+    <div class="globe-hint">드래그로 지구본 회전 · 나라를 클릭해 선택 · 휠/핀치로 확대 · 더블클릭으로 바로 이동</div>
+  </div>
 
   <div id="chat-toast"></div>
 
@@ -79,7 +142,7 @@
     </button>
   </div>
 
-  <div id="hint-bar" class="hidden">WASD / 방향키 이동 · <b>Space</b> 누르고 벗기기 · 드래그로 화면 회전 · 휠로 확대</div>
+  <div id="hint-bar" class="hidden">WASD 이동 · <b>Space</b> 벗기기 · <b>V</b> 시점 전환 · <b>H</b> 지도 테이블로 · 드래그 회전 · 휠 확대</div>
 
   <!-- 도구 상점 -->
   <div id="shop-backdrop" class="backdrop hidden"></div>
@@ -87,7 +150,7 @@
     <div class="panel-head">
       <div>
         <h2>도구 상점</h2>
-        <p class="panel-sub">잔디를 벗겨 번 돈으로 더 넓고 빠르게</p>
+        <p class="panel-sub">손끝 cm²부터 나라 전체 km²까지 — 11단계 박피 장비</p>
       </div>
       <div class="panel-head-right">
         <span class="panel-balance">$<b id="shop-balance">0</b></span>
@@ -95,7 +158,7 @@
       </div>
     </div>
     <div class="panel-scroll">
-      <h3 class="sec-title">도구 <span>6종</span></h3>
+      <h3 class="sec-title">도구 <span>11종</span></h3>
       <div id="tool-list" class="tool-list"></div>
       <h3 class="sec-title">업그레이드</h3>
       <div id="upgrade-list" class="upgrade-list"></div>
@@ -105,7 +168,7 @@
   <!-- 채팅 -->
   <section id="chat-panel" class="panel chat hidden" aria-label="채팅">
     <div class="panel-head">
-      <div><h2>채팅</h2><p class="panel-sub">같은 잔디밭 친구들에게 한마디</p></div>
+      <div><h2>채팅</h2><p class="panel-sub">같은 방 친구들에게 한마디</p></div>
       <button id="chat-close" class="icon-btn panel-close" aria-label="닫기"></button>
     </div>
     <div id="chat-log" class="chat-log"></div>
@@ -122,51 +185,41 @@
         <span class="entry-logo" id="entry-logo"></span>
         <div>
           <h1>Peel the Earth <em>3D</em></h1>
-          <p>잔디를 벗겨 세계 지도에 붙이면 1 cm²마다 $1</p>
+          <p>전 세계 176개국을 무대로 — 벗겨서 지도에 붙이면 <b>1 cm²마다 $1</b></p>
         </div>
       </div>
       <ul class="entry-steps">
-        <li><b>1</b><span>햇살 좋은 잔디밭에서 잔디를 벗겨요</span></li>
-        <li><b>2</b><span>가방에 담아 <strong>세계 지도</strong> 게시판에 붙여요</span></li>
-        <li><b>3</b><span>번 돈으로 도구 상점에서 더 좋은 도구를 사요</span></li>
+        <li><b>1</b><span>지구본에서 시작할 <strong>나라</strong>를 고르고 잔디를 벗겨요</span></li>
+        <li><b>2</b><span>가방에 담아 <strong>지도 테이블</strong>에 붙이면 달러가 쌓여요</span></li>
+        <li><b>3</b><span>도구를 업그레이드해 손끝 cm²에서 <strong>나라 전체</strong>까지</span></li>
       </ul>
       <label class="field"><span>닉네임</span>
         <input id="name-input" type="text" maxlength="12" placeholder="정원사" autocomplete="off">
       </label>
-      <label class="field"><span>방 코드 <small>비우면 공개 잔디밭에 입장</small></span>
-        <input id="room-input" type="text" maxlength="10" placeholder="공개 잔디밭" autocomplete="off" autocapitalize="characters">
+      <div class="field country-field">
+        <span>시작 국가 <small id="country-count-note">176개국</small></span>
+        <div class="sel-country" id="sel-country">
+          <span class="biome-dot" id="sel-dot"></span>
+          <div class="sel-main">
+            <div class="sel-row"><b id="sel-name">대한민국</b><span class="biome-chip" id="sel-biome">평원</span></div>
+            <div class="sel-sub"><span id="sel-en">South Korea</span><span class="sep"></span><span id="sel-meta">아시아 · 98,983 km²</span><span class="sep"></span><span id="sel-coord">36.43°N 127.82°E</span></div>
+          </div>
+        </div>
+        <input id="country-search" type="text" placeholder="나라 검색 (예: 대한민국, Japan, BR)" autocomplete="off" aria-label="나라 검색">
+        <div id="country-list" class="country-list" role="listbox" aria-label="국가 목록"></div>
+      </div>
+      <label class="field"><span>방 코드 <small>비우면 공개 광장(YARD)에 입장</small></span>
+        <input id="room-input" type="text" maxlength="10" placeholder="공개 광장" autocomplete="off" autocapitalize="characters">
       </label>
       <div id="entry-error" class="entry-error"></div>
-      <button id="join-btn" class="primary-btn">잔디밭 입장</button>
+      <button id="join-btn" class="primary-btn">이 나라에서 시작</button>
       <button id="new-room-btn" class="ghost-btn">새 방 만들기 (친구 초대용 코드)</button>
-      <p class="entry-foot">1–4인 온라인 협동 · 최대 4명이 같은 잔디밭에서 함께 벗겨요</p>
-    </div>
-  </div>
-
-  <!-- 완료 모달 -->
-  <div id="complete-modal" class="modal hidden">
-    <div class="complete-card">
-      <div class="complete-badge" id="complete-badge"></div>
-      <h2>잔디밭을 모두 벗겼어요!</h2>
-      <p class="complete-sub">벗긴 잔디 <b>2,304 cm²</b>가 세계 지도를 초록으로 덮었어요.</p>
-      <div class="stat-grid">
-        <div class="stat"><span>총 수익</span><b id="stat-earned">$0</b></div>
-        <div class="stat"><span>벗긴 면적</span><b id="stat-area">0 cm²</b></div>
-        <div class="stat"><span>소요 시간</span><b id="stat-time">00:00</b></div>
-      </div>
-      <div class="contrib">
-        <h3>플레이어 기여</h3>
-        <div id="contrib-list"></div>
-      </div>
-      <div class="complete-actions">
-        <button id="new-yard-btn" class="primary-btn">새 잔디밭 시작</button>
-        <button id="close-complete-btn" class="ghost-btn">구경하기</button>
-      </div>
+      <p class="entry-foot">1–4인 온라인 협동 · 전 세계가 하나의 지구본에 영구 저장돼요</p>
     </div>
   </div>
 
   <div id="toast" class="toast hidden"></div>
 </div>
-<script type="module" src="/js/main.js?v=1.0.0"></script>
+<script type="module" src="/js/main.js?v=2.0.0"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 {
   "name": "peel-earth-3d",
-  "version": "1.0.0",
-  "description": "Peel the Earth 3D — 1–4인 온라인 협동 3D 잔디 벗기기 인크리멘탈 게임 (Three.js r169 로컬 번들, Express + ws, Neon Postgres, Render Free)",
+  "version": "2.0.0",
+  "description": "Peel the Earth 3D v2.0.0 — 전지구 176개국 행성 스케일 3D 박피 게임 (1인칭/3인칭/지구본, 11단계 도구, 청크 스트리밍 오픈 월드, 1–4인 협동 · Three.js r169 · Express + ws · Neon Postgres · Render Free)",
   "type": "module",
   "main": "server.js",
   "scripts": {

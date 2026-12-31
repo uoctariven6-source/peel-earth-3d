@@ -7,6 +7,7 @@ export class GameAudio {
     this.noiseBuf = null;
     this.lastPeel = 0;
     this.lastStick = 0;
+    this.lastBlocked = 0;
   }
   ensure() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return true; }
@@ -26,11 +27,11 @@ export class GameAudio {
     } catch (_) { return false; }
   }
   setMuted(m) { this.muted = !!m; if (this.master) this.master.gain.value = m ? 0 : 0.55; }
-  _noise(dur, freq, q, gain, sweep = 1.6) {
+  _noise(dur, freq, q, gain, sweep = 1.6, type = 'bandpass') {
     if (!this.ctx || this.muted) return;
     const t = this.ctx.currentTime;
     const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf;
-    const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(freq * sweep, t + dur);
+    const f = this.ctx.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(Math.max(20, freq * sweep), t + dur);
     const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + dur * 0.18); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(f); f.connect(g); g.connect(this.master); src.start(t); src.stop(t + dur + 0.02);
   }
@@ -42,19 +43,30 @@ export class GameAudio {
     const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.02);
   }
-  // 잔디가 뜯겨 나가는 '찌지직' 소리 (도구별 음색)
+  // 도구별 박피 소리 — 손끝 '찌지직'부터 행성급 '웅—'까지
   peel(tool) {
     const now = performance.now();
-    const gap = tool === 'peeler' ? 90 : tool === 'blower' || tool === 'vacuum' ? 120 : 150;
+    const big = ['continent', 'planet'].includes(tool);
+    const gap = big ? 220 : tool === 'mower' || tool === 'tractor' ? 140 : tool === 'blower' || tool === 'vacuum' || tool === 'tape' ? 150 : 160;
     if (now - this.lastPeel < gap) return;
     this.lastPeel = now;
-    if (tool === 'blower') { this._noise(0.28, 240, 0.7, 0.22, 1.5); this._tone(120, 0.2, 0.05, 'sawtooth', 0, 90); }
-    else if (tool === 'vacuum') { this._noise(0.24, 520, 1.2, 0.16, 2.2); }
-    else if (tool === 'peeler') { this._noise(0.24, 320, 0.9, 0.2, 1.3); this._tone(70, 0.16, 0.07, 'square', 0, 55); }
-    else if (tool === 'tape') { this._noise(0.14, 1400, 2.2, 0.12, 0.7); }
-    else { this._noise(0.11, 1100, 2.6, 0.16, 1.9); }
+    switch (tool) {
+      case 'scraper': this._noise(0.12, 900, 2.2, 0.16, 1.8); break;
+      case 'tape': this._noise(0.15, 1400, 2.4, 0.12, 0.65); break;
+      case 'vacuum': this._noise(0.24, 520, 1.2, 0.16, 2.2); break;
+      case 'blower': this._noise(0.28, 240, 0.7, 0.22, 1.5); this._tone(120, 0.2, 0.05, 'sawtooth', 0, 90); break;
+      case 'mower': this._noise(0.22, 180, 0.6, 0.2, 1.2, 'lowpass'); this._tone(64, 0.18, 0.09, 'sawtooth', 0, 58); break;
+      case 'tractor': this._noise(0.22, 140, 0.5, 0.22, 1.15, 'lowpass'); this._tone(52, 0.2, 0.11, 'square', 0, 46); break;
+      case 'forest': this._noise(0.2, 2600, 3.2, 0.16, 0.55); this._tone(90, 0.18, 0.07, 'sawtooth', 0, 70); break;
+      case 'pump': this._noise(0.34, 700, 0.5, 0.22, 0.45, 'lowpass'); this._tone(110, 0.22, 0.06, 'sine', 0, 80); break;
+      case 'continent': this._noise(0.4, 90, 0.4, 0.26, 1.6, 'lowpass'); this._tone(42, 0.35, 0.12, 'sawtooth', 0, 34); this._tone(210, 0.3, 0.04, 'triangle', 0, 120); break;
+      case 'planet': this._noise(0.45, 70, 0.3, 0.28, 1.9, 'lowpass'); this._tone(34, 0.42, 0.14, 'sawtooth', 0, 26); this._tone(320, 0.36, 0.05, 'sine', 0, 60); this._tone(640, 0.28, 0.03, 'triangle', 0.05, 180); break;
+      default: this._noise(0.11, 1100, 2.6, 0.16, 1.9);
+    }
   }
-  // 세계 지도에 붙이는 '톡' + 작은 차임
+  fell() { this._noise(0.16, 420, 1.0, 0.22, 0.4, 'lowpass'); this._tone(150, 0.12, 0.1, 'square', 0, 80); }
+  splash() { this._noise(0.32, 1000, 0.8, 0.2, 0.35, 'lowpass'); this._tone(520, 0.2, 0.05, 'sine', 0, 240); }
+  bigboom() { this._tone(60, 0.5, 0.16, 'sawtooth', 0, 30); this._noise(0.5, 200, 0.4, 0.2, 0.4, 'lowpass'); }
   stick() {
     const now = performance.now();
     if (now - this.lastStick < 110) return;
@@ -65,6 +77,8 @@ export class GameAudio {
   money() { this._tone(1046, 0.09, 0.08, 'triangle'); this._tone(1568, 0.12, 0.07, 'triangle', 0.07); }
   buy() { this._tone(880, 0.08, 0.11, 'square'); this._tone(1318, 0.14, 0.1, 'triangle', 0.07); this._noise(0.05, 3200, 3, 0.05, 0.8); }
   denied() { this._tone(220, 0.12, 0.1, 'square', 0, 160); }
+  blocked() { const now = performance.now(); if (now - this.lastBlocked < 700) return; this.lastBlocked = now; this._tone(180, 0.14, 0.08, 'square', 0, 130); }
+  travel() { this._tone(392, 0.12, 0.1, 'triangle', 0, 587); this._tone(587, 0.16, 0.08, 'triangle', 0.1, 880); this._noise(0.3, 600, 0.8, 0.06, 2.2); }
   chat() { this._tone(660, 0.06, 0.07, 'sine', 0, 880); }
   complete() {
     [523, 659, 784, 1046, 1318].forEach((f, i) => { this._tone(f, 0.32, 0.12, 'triangle', i * 0.11); this._tone(f * 2, 0.2, 0.04, 'sine', i * 0.11); });

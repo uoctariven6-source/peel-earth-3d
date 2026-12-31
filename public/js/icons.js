@@ -2,7 +2,7 @@
 const S = (inner, vb = '0 0 24 24') => `<svg viewBox="${vb}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
 
 export const ICONS = {
-  logo: `<svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="7" fill="#3f7d4a"/><path d="M8 23c2.5-6 6.5-9.5 15-11-1 8.5-5.5 12.5-11 12.5-1.6 0-3-.5-4-1.5Z" fill="#e8f2d4"/><path d="M8 24c3.5-5 8-8 13.5-10" stroke="#3f7d4a" stroke-width="1.6" stroke-linecap="round"/><path d="M5 26.5h22" stroke="#2c5c36" stroke-width="2" stroke-linecap="round"/></svg>`,
+  logo: `<svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="#2f6b8f"/><path d="M5 19c4-5.5 11-8 22-7 0 7-5.5 12.5-13 13-4 .3-7-1.5-9-6Z" fill="#e8f2d4"/><path d="M8 21c4-4 9-6.5 15-8" stroke="#3f7d4a" stroke-width="1.7" stroke-linecap="round"/><path d="M3.5 24.5c5-2.5 15-3.5 25 1" stroke="#2c5c36" stroke-width="2.2" stroke-linecap="round"/><path d="M10 10.5c2.5-2 6-2.5 9-2" stroke="#cfe6f2" stroke-width="1.6" stroke-linecap="round"/></svg>`,
   coin: S('<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.2 9.6c.6-1 1.7-1.6 2.8-1.6 1.7 0 2.9.9 2.9 2.2 0 1.5-1.4 2-2.9 2.2-1.6.2-3 .7-3 2.2 0 1.3 1.3 2.2 3 2.2 1.2 0 2.3-.6 2.9-1.6"/>'),
   bag: S('<path d="M6 9h12l1.2 10.2a1.8 1.8 0 0 1-1.8 2H6.6a1.8 1.8 0 0 1-1.8-2L6 9Z"/><path d="M9 9V7.5a3 3 0 0 1 6 0V9"/>'),
   sound: S('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11"/>'),
@@ -22,11 +22,31 @@ export const ICONS = {
   bagUp: S('<path d="M6 9h12l1.2 10.2a1.8 1.8 0 0 1-1.8 2H6.6a1.8 1.8 0 0 1-1.8-2L6 9Z"/><path d="M12 15.5V10M9.5 12.5L12 10l2.5 2.5"/>'),
   boot: S('<path d="M7 4h5v8l6 2.5a2 2 0 0 1 1.3 1.9V19H7v-6.5"/>'),
 
-  // 도구 아이콘 6종
+  // ---------- 카메라 시점 · 지도 ----------
+  camFp: S('<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/><path d="M12 5.5V3M7.5 6.5L6 4.5M16.5 6.5L18 4.5"/>'),
+  camTp: S('<circle cx="12" cy="7" r="3"/><path d="M6.5 20.5c.4-4.6 2.4-7.2 5.5-7.2s5.1 2.6 5.5 7.2"/><path d="M4 11.5h3M17 11.5h3"/>'),
+  camGlobe: S('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 2.8 4.2 5.8 4.2 9s-1.4 6.2-4.2 9c-2.8-2.8-4.2-5.8-4.2-9S9.2 5.8 12 3Z"/>'),
+  compass: S('<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5 5-2Z"/>'),
+  home: S('<path d="M4 11.5L12 4l8 7.5"/><path d="M6.5 10.5V20h11v-9.5"/><path d="M10 20v-5h4v5"/>'),
+  table: S('<path d="M3 8h18M5 8l1.5 11h11L19 8"/><path d="M9 12h6M9 15h6"/>'),
+  globeSmall: S('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.8 5.4 3.8 8.5s-1.3 5.9-3.8 8.5c-2.5-2.6-3.8-5.4-3.8-8.5S9.5 6.1 12 3.5Z"/>'),
+  water: S('<path d="M12 3.5c3.5 4.4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 2.5-6.6 6-11Z"/><path d="M9.5 14.5c.3 1.8 1.3 2.8 3 3"/>'),
+  pine: S('<path d="M12 3l4.5 6h-2.5l4 5.5h-3l4 5.5H5l4-5.5H6l4-5.5H7.5L12 3Z"/><path d="M12 20v2"/>'),
+  cactus: S('<path d="M10 21V7a2 2 0 0 1 4 0v14"/><path d="M10 14H7.5a1.5 1.5 0 0 1-1.5-1.5V11M14 11.5h2.5A1.5 1.5 0 0 0 18 10V8.5"/><path d="M8 21h8"/>'),
+  mountain: S('<path d="M3 19l6-10 3.5 5.5L15 10l6 9H3Z"/><path d="M7.5 10.5l1.5-1.5 1.6 1.8"/>'),
+  snow: S('<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/><path d="M9.5 5L12 7.5 14.5 5M9.5 19L12 16.5 14.5 19"/>'),
+  sun: S('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.2 5.2l1.8 1.8M17 17l1.8 1.8M18.8 5.2L17 7M7 17l-1.8 1.8"/>'),
+
+  // ---------- 도구 아이콘 11종 ----------
   bare: S('<path d="M8 20.5V12l-2.2-2.2a1.4 1.4 0 0 1 2-2L10 9.5V5.6a1.4 1.4 0 0 1 2.8 0V9m0-.5V4.4a1.4 1.4 0 0 1 2.8 0V9m0 .3V5.6a1.4 1.4 0 0 1 2.8 0V14c0 3.6-1.8 6.5-4.6 6.5H8Z"/>'),
   scraper: S('<path d="M4 20l6.5-6.5"/><path d="M12.5 6.5l5 5-3.2 3.2-5-5 3.2-3.2Z"/><path d="M14.5 4.5l5 5"/><path d="M10.5 15.5l-2 2"/>'),
   tape: S('<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="3"/><path d="M19.5 12c0 4-3 7.5-7.5 7.5S4.5 16 4.5 12"/><path d="M12 4.5l3.5 3.5"/>'),
   vacuum: S('<path d="M6 10c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M12 4v9"/><path d="M8 13l4 7 4-7"/><path d="M6 21h12"/>'),
   blower: S('<rect x="7" y="7" width="10" height="10" rx="2"/><path d="M17 10h4l-1.5 4H17"/><path d="M10 7V4.5h4V7"/><path d="M5 12h2M5 15h2M5 9h2"/><circle cx="12" cy="12" r="1.6"/>'),
-  peeler: S('<path d="M4 16h13l3-5h-4"/><circle cx="7" cy="18" r="2.2"/><circle cx="15" cy="18" r="2.2"/><path d="M4 16v-3h9"/><path d="M17 11l3-4"/>'),
+  mower: S('<path d="M4 16h13l3-5h-4"/><circle cx="7" cy="18" r="2.2"/><circle cx="15" cy="18" r="2.2"/><path d="M4 16v-3h9"/><path d="M17 11l3-4"/>'),
+  tractor: S('<circle cx="7" cy="17" r="3.5"/><circle cx="18" cy="18" r="2"/><path d="M7 17V9h6l2 4h5"/><path d="M13 9V6h3v3"/><path d="M17 13v5"/>'),
+  forest: S('<path d="M12 2.8l2.2 3-2.2.1 2.7 3.4-2.5.1 3 3.8H6.8l3-3.8-2.5-.1 2.7-3.4-2.2-.1L12 2.8Z"/><path d="M12 13.5V21M8 21h8"/><path d="M3 18.5l3-2M21 18.5l-3-2"/>'),
+  pump: S('<rect x="3" y="9" width="11" height="7" rx="1.5"/><path d="M14 11h3l2-3h2v9h-2l-2-3h-3"/><circle cx="7" cy="18" r="2"/><circle cx="14" cy="18" r="2"/><path d="M6 9V6h5v3"/>'),
+  continent: S('<circle cx="12" cy="12" r="8.5"/><path d="M8.5 3.8l1.6 3.4-2.4 2.6 2 2.4-1 3.2 2.8 3.6"/><path d="M14.5 5l1.6 3.2 2.8.8-1.4 2.8 1.6 2.2-2.6 2.2-1.8-2.6"/>'),
+  planet: S('<circle cx="12" cy="11.5" r="6"/><ellipse cx="12" cy="11.5" rx="10" ry="3.4" transform="rotate(-18 12 11.5)"/><path d="M9.5 8.5c1.5 1 3.6 1 5 0M8.5 12.5c2 1.4 5 1.4 7 0"/><path d="M18.5 4.5l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7.7-1.6Z"/>'),
 };
