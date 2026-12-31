@@ -1,7 +1,7 @@
 // effects.js — 벗길 때 말려 나오는 잔디 스트립 · 흙먼지 · 붙일 때 초록 조각 파티클 풀
 import * as THREE from '../vendor/three.module.min.js';
 
-const STRIP_COLORS = [0x5da046, 0x6fb552, 0x4c8c3a, 0x86c45e];
+const STRIP_COLORS = [0x6db44f, 0x88c862, 0x579a42, 0x9ad26c];
 const DIRT_COLORS = [0x6b4d33, 0x7c5a3c, 0x59402b];
 
 export class Effects {
@@ -35,25 +35,25 @@ export class Effects {
 
   /** 잔디가 벗겨진 칸 주변: 말린 스트립 + 흙먼지 */
   spawnPeel(x, z, count = 1, heavy = false) {
-    const nStrip = Math.min(4, count + (heavy ? 1 : 0));
+    const nStrip = Math.min(5, 2 + count + (heavy ? 1 : 0));
     for (let k = 0; k < nStrip; k++) {
       const s = this.strips.find((o) => !o.active); if (!s) break;
-      s.active = true; s.life = 0; s.max = 0.55 + Math.random() * 0.35;
+      s.active = true; s.life = 0; s.max = 0.6 + Math.random() * 0.35;
       s.m.visible = true;
-      s.m.position.set(x + (Math.random() - 0.5) * 0.35, 0.12 + Math.random() * 0.12, z + (Math.random() - 0.5) * 0.35);
-      s.m.scale.setScalar(0.8 + Math.random() * 0.6);
+      s.m.position.set(x + (Math.random() - 0.5) * 0.4, 0.16 + Math.random() * 0.16, z + (Math.random() - 0.5) * 0.4);
+      s.m.scale.setScalar(1.25 + Math.random() * 0.8);
       s.vx = (Math.random() - 0.5) * 1.6; s.vy = 1.6 + Math.random() * 1.6; s.vz = (Math.random() - 0.5) * 1.6;
       s.rx = (Math.random() - 0.5) * 12; s.ry = (Math.random() - 0.5) * 8; s.rz = (Math.random() - 0.5) * 12;
       s.m.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
     }
-    const nPuff = Math.min(4, 1 + Math.floor(count / 2));
+    const nPuff = Math.min(5, 2 + Math.floor(count / 2));
     for (let k = 0; k < nPuff; k++) {
       const p = this.puffs.find((o) => !o.active); if (!p) break;
       p.active = true; p.life = 0; p.max = 0.5 + Math.random() * 0.3;
       p.m.visible = true; p.s0 = 0.7 + Math.random() * 0.9;
-      p.m.position.set(x + (Math.random() - 0.5) * 0.4, 0.05 + Math.random() * 0.1, z + (Math.random() - 0.5) * 0.4);
-      p.m.scale.setScalar(p.s0);
-      p.m.material.opacity = 0.55;
+      p.m.position.set(x + (Math.random() - 0.5) * 0.45, 0.08 + Math.random() * 0.14, z + (Math.random() - 0.5) * 0.45);
+      p.m.scale.setScalar(p.s0 * 1.25);
+      p.m.material.opacity = 0.7;
       p.vx = (Math.random() - 0.5) * 0.7; p.vy = 0.35 + Math.random() * 0.5; p.vz = (Math.random() - 0.5) * 0.7;
     }
   }
@@ -88,8 +88,8 @@ export class Effects {
       if (p.life >= p.max) { p.active = false; p.m.visible = false; continue; }
       const k = p.life / p.max;
       p.m.position.x += p.vx * dt; p.m.position.y += p.vy * dt; p.m.position.z += p.vz * dt;
-      p.m.scale.setScalar(p.s0 * (1 + k * 1.8));
-      p.m.material.opacity = 0.55 * (1 - k);
+      p.m.scale.setScalar(p.s0 * 1.25 * (1 + k * 1.8));
+      p.m.material.opacity = 0.7 * (1 - k);
     }
     for (const b of this.bits) {
       if (!b.active) continue;

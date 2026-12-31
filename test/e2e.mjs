@@ -116,12 +116,13 @@ try {
   // 벗기기 (Space 누르고 있기)
   await page.keyboard.down('Space');
   await sleep(2600);
-  const mid = await st(page);
+  const midSnap = await page.evaluate(() => ({ s: window.__PEEL__.state(), pct: document.getElementById('yard-pct').textContent, bag: document.getElementById('bag').textContent, on: document.getElementById('action-btn').classList.contains('on') }));
+  const mid = midSnap.s;
   await shot(page, 'desktop-peeling');
   check('A12 벗기기 중: 가방에 잔디 쌓임', mid.me.carried >= 4, 'carried=' + mid.me.carried);
   check('A13 벗기면 흙 노출(잔디 마스크 감소)', mid.maskAlive === 2304 - mid.room.peeledCount && mid.room.peeledCount === mid.me.peeled && mid.room.peeledCount >= 4, JSON.stringify({ alive: mid.maskAlive, peeled: mid.room.peeledCount }));
-  check('A14 벗김 진행률 HUD 갱신', (await page.textContent('#yard-pct')) !== '0.0%' && (await page.textContent('#bag')).startsWith(String(mid.me.carried) + '/'));
-  check('A15 벗기기 버튼 활성 표시', await page.evaluate(() => document.querySelector('#action-btn').classList.contains('on')));
+  check('A14 벗김 진행률 HUD 갱신', midSnap.pct !== '0.0%' && midSnap.bag === `${mid.me.carried}/${mid.me.cap}` && midSnap.pct === ((mid.room.peeledCount / 2304) * 100).toFixed(1) + '%', JSON.stringify({ pct: midSnap.pct, bag: midSnap.bag, carried: mid.me.carried, peeled: mid.room.peeledCount }));
+  check('A15 벗기기 버튼 활성 표시', midSnap.on === true);
   await sleep(1600);
   await page.keyboard.up('Space');
   await sleep(300);
@@ -144,7 +145,8 @@ try {
   check('A20 붙이면 $1/cm² 수익', shotStick.me.balance === carriedBeforeStick && shotStick.me.stuck === carriedBeforeStick, JSON.stringify({ b: shotStick.me.balance, carriedBeforeStick }));
   check('A21 세계 지도 커버리지 갱신', shotStick.room.stuckTotal === carriedBeforeStick && shotStick.dirtMask === carriedBeforeStick && (await page.textContent('#map-pct')) !== '0.0%', JSON.stringify({ stuck: shotStick.room.stuckTotal, mask: shotStick.dirtMask }));
   check('A22 HUD 잔액 갱신', (await page.textContent('#balance')) === '$' + carriedBeforeStick);
-  check('A23 가방 비운 뒤 게시판에선 대기(벗기지 않음)', shotStick.room.peeledCount === carriedBeforeStick && (await page.textContent('#act-label')) === '가방 비었어요', await page.textContent('#act-label'));
+  const idleLabel = await page.waitForFunction(() => document.getElementById('act-label').textContent === '가방 비었어요', null, { timeout: 6000 }).then(() => true).catch(() => false);
+  check('A23 가방 비운 뒤 게시판에선 대기(벗기지 않음)', shotStick.room.peeledCount === carriedBeforeStick && idleLabel, await page.textContent('#act-label'));
   await shot(page, 'desktop-stuck');
 
   // 새로고침 영속성
@@ -306,8 +308,9 @@ try {
   check('C8 액션 버튼으로 벗기기', ms.me.carried >= 4 && ms.acting === true, JSON.stringify({ carried: ms.me.carried, acting: ms.acting }));
   check('C9 모바일에서도 흙 노출', ms.maskAlive === 2304 - ms.room.peeledCount && ms.room.peeledCount >= 4);
   // 게시판으로 가서 붙이기
-  await api(m, 'teleport', 0, -8.9); await sleep(500);
-  check('C10 모바일 버튼 라벨 "붙이기"', (await m.textContent('#act-label')) === '붙이기', await m.textContent('#act-label'));
+  await api(m, 'teleport', 0, -8.9); await sleep(400);
+  const stickLabel = await m.waitForFunction(() => document.getElementById('act-label').textContent === '붙이기', null, { timeout: 6000 }).then(() => true).catch(() => false);
+  check('C10 모바일 버튼 라벨 "붙이기"', stickLabel, await m.textContent('#act-label'));
   await m.mouse.move(ab.x + ab.width / 2, ab.y + ab.height / 2); await m.mouse.down();
   await waitState(m, (x) => x.me.carried === 0 && x.me.balance > 0, 9000, 'mobile stick');
   await m.mouse.up(); await sleep(400);
@@ -315,8 +318,10 @@ try {
   check('C11 모바일 붙이기·수익', ms.me.balance > 0 && ms.room.stuckTotal === ms.me.balance && ms.dirtMask === ms.room.stuckTotal, JSON.stringify({ bal: ms.me.balance, stuck: ms.room.stuckTotal }));
   await shot(m, 'mobile-stuck');
   // 모바일 상점 (바텀 시트)
-  await m.tap('#shop-btn'); await sleep(450);
-  check('C12 모바일 상점 바텀시트 표시', await m.isVisible('#shop-panel') && await m.evaluate(() => { const r = document.querySelector('#shop-panel').getBoundingClientRect(); return r.left >= -0.5 && r.right <= window.innerWidth + 0.5 && r.bottom <= window.innerHeight + 0.5 && r.height > 300; }));
+  await m.tap('#shop-btn'); await sleep(300);
+  await m.waitForFunction(() => { const el = document.getElementById('shop-panel'); if (!el || el.classList.contains('hidden')) return false; const r = el.getBoundingClientRect(); return r.bottom <= window.innerHeight + 0.5 && r.height > 300; }, null, { timeout: 6000 }).catch(() => {});
+  const sheetInfo = await m.evaluate(() => { const r = document.querySelector('#shop-panel').getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, h: r.height, w: window.innerWidth, hh: window.innerHeight, hidden: document.getElementById('shop-panel').classList.contains('hidden') }; });
+  check('C12 모바일 상점 바텀시트 표시', !sheetInfo.hidden && sheetInfo.l >= -0.5 && sheetInfo.r <= sheetInfo.w + 0.5 && sheetInfo.b <= sheetInfo.hh + 0.5 && sheetInfo.h > 300, JSON.stringify(sheetInfo));
   check('C13 모바일 상점 도구 6종', (await m.locator('#tool-list .tool-card').count()) === 6);
   await shot(m, 'mobile-shop');
   await m.tap('#shop-close'); await sleep(300);

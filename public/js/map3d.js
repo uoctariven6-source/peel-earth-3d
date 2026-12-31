@@ -77,6 +77,13 @@ function makeTiles(mask, count) {
     const jy = ((h2 - Math.floor(h2)) - 0.5) * 2.6;
     out.push([Math.max(4, Math.min(MAP_W - 4, s[0] + jx)), Math.max(4, Math.min(MAP_H - 4, s[1] + jy))]);
   }
+  // 결정적 셔플: 붙인 타일이 특정 위도부터 차례로가 아니라 전 대륙에 고르게 퍼지도록
+  let sd = 20261231;
+  const rr = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rr() * (i + 1));
+    const t = out[i]; out[i] = out[j]; out[j] = t;
+  }
   return out;
 }
 
@@ -135,9 +142,12 @@ export class WorldMapCanvas {
   _drawTile(i) {
     const g = this.ctx, [x, y] = this.tiles[i];
     const col = TURF_PALETTE[(i * 7 + Math.floor(i / 5)) % TURF_PALETTE.length];
-    const r = 5.0 + ((i * 13) % 5) * 0.35;
+    const r = 5.8 + ((i * 13) % 5) * 0.4;
+    // 잔디가 주변으로 번지는 듯한 옅은 초록 테두리
+    g.fillStyle = 'rgba(96, 158, 74, 0.30)';
+    g.beginPath(); g.ellipse(x, y, r * 1.55, r * 1.2, 0, 0, 7); g.fill();
     // 부드러운 그림자 밑판
-    g.fillStyle = 'rgba(30, 62, 26, 0.35)';
+    g.fillStyle = 'rgba(30, 62, 26, 0.38)';
     g.beginPath(); g.ellipse(x + 0.8, y + 1.2, r * 0.98, r * 0.72, 0, 0, 7); g.fill();
     // 잔디 패치
     g.fillStyle = col;

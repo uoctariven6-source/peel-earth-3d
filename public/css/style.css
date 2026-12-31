@@ -258,7 +258,7 @@ button, input { font-family: inherit; }
   #action-wrap { right: calc(16px + env(safe-area-inset-right)); bottom: calc(26px + env(safe-area-inset-bottom)); }
   .action-btn { width: 106px; height: 106px; }
   .panel.shop { top: auto; left: 0; right: 0; bottom: 0; width: 100%; height: min(76vh, 640px); border-radius: 14px 14px 0 0; animation: sheetIn .22s ease-out; padding-bottom: env(safe-area-inset-bottom); }
-  @keyframes sheetIn { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes sheetIn { from { transform: translateY(10px); opacity: 0.4; } to { transform: none; opacity: 1; } }
   .chat.panel { bottom: calc(164px + env(safe-area-inset-bottom)); }
   #chat-toast { top: calc(108px + env(safe-area-inset-top)); }
   .toast { top: calc(112px + env(safe-area-inset-top)); }
