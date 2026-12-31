@@ -67,9 +67,9 @@ const t0 = Date.now();
 let savedPeeled = 0, savedBal = 0, before = null;
 if (DBURL) {
   const sql = await neonSql();
-  const pr = await sql.query(`SELECT peeled_cm2, pumped_cm2 FROM peel_country_progress WHERE country_code = $1`, [COUNTRY]);
+  const pr = await sql.query(`SELECT peeled_cm2, pumped_cm2, stuck_cm2 FROM peel_country_progress WHERE country_code = $1`, [COUNTRY]);
   const ch = await sql.query(`SELECT COUNT(*)::int AS n FROM peel_world_chunks WHERE country_code = $1`, [COUNTRY]);
-  before = { peeled: Number(pr[0]?.peeled_cm2 || 0), pumped: Number(pr[0]?.pumped_cm2 || 0), chunks: ch[0].n };
+  before = { peeled: Number(pr[0]?.peeled_cm2 || 0), pumped: Number(pr[0]?.pumped_cm2 || 0), stuck: Number(pr[0]?.stuck_cm2 || 0), chunks: ch[0].n };
   console.log('  검수 전 ' + COUNTRY + ' 상태:', JSON.stringify(before));
 }
 
@@ -85,14 +85,22 @@ ok('welcome 에 지구 요약·현재 국가 진행', w1.t === 'welcome' && w1.w
 send(c1, { t: 'reqChunks', list: [[0, 0], [-1, -1], [0, -1], [-1, 0]] });
 const ck = await waitFor(c1, (m) => m.t === 'chunks', 8000);
 ok('청크 스트리밍 응답(chunks) 수신', ck.country === COUNTRY && Array.isArray(ck.list));
-// 캠프 보호구역 밖(4,12)에서 맨손 박피
-send(c1, { t: 'move', x: 4, z: 12, yaw: Math.PI, anim: 'idle' });
-await sleep(150);
-send(c1, { t: 'act', on: true });
-await sleep(3000);
+// 캠프 보호구역 밖 여러 후보 지점을 돌며 맨손 박피(나라마다 지형이 달라 물/숲이 아닌 곳을 찾는다)
+const CANDIDATES = [[4, 12, Math.PI], [0, 12, Math.PI], [10, -4, -Math.PI / 2], [-10, -4, Math.PI / 2], [0, -14, 0], [8, 8, Math.PI], [-8, 8, Math.PI], [12, 0, -Math.PI / 2], [-12, 0, Math.PI / 2], [0, 16, Math.PI], [6, -12, 0], [-6, -12, 0], [16, 4, -Math.PI / 2], [-16, 4, Math.PI / 2], [0, 22, Math.PI], [10, 14, Math.PI], [-10, 14, Math.PI], [10, -14, 0], [-10, -14, 0], [0, -24, 0]];
+const mine = () => c1.msgs.filter((m) => m.t === 'peel' && m.by === w1.you.id);
+for (const [cx, cz, cyaw] of CANDIDATES) {
+  send(c1, { t: 'move', x: cx, z: cz, yaw: cyaw, anim: 'idle' });
+  send(c1, { t: 'act', on: false }); await sleep(80);
+  const before = mine().length;
+  send(c1, { t: 'act', on: true });
+  const t1 = Date.now();
+  while (Date.now() - t1 < 2600 && mine().length === before) await sleep(120);
+  if (mine().length > before) { await sleep(1400); break; }
+  send(c1, { t: 'act', on: false }); await sleep(120);
+}
 send(c1, { t: 'act', on: false });
 await sleep(400);
-const peels = c1.msgs.filter((m) => m.t === 'peel' && m.by === w1.you.id);
+const peels = mine();
 const carried = peels.length ? peels[peels.length - 1].carried : 0;
 ok('박피 이벤트 발생(타일 단위)', peels.length > 0, 'events=' + peels.length);
 ok('박피한 잔디가 가방에 적재', carried >= 4, 'carried=' + carried);
@@ -104,13 +112,19 @@ send(c1, { t: 'home' });
 const hm = await waitFor(c1, (m) => m.t === 'home', 6000);
 ok('지도 테이블 귀환(home) 응답', hm.x === 0 && hm.z < -4 && hm.z > -7, JSON.stringify({ x: hm.x, z: hm.z }));
 send(c1, { t: 'act', on: true });
-const stickEv = await waitFor(c1, (m) => m.t === 'stick' && m.by === w1.you.id, 8000);
-await sleep(3500);
+let lastSt = null;
+if (carried > 0) {
+  await waitFor(c1, (m) => m.t === 'stick' && m.by === w1.you.id, 8000).catch(() => null);
+  await sleep(3500);
+}
 send(c1, { t: 'act', on: false });
 await sleep(500);
 const sticks = c1.msgs.filter((m) => m.t === 'stick' && m.by === w1.you.id);
-const lastSt = sticks[sticks.length - 1];
-ok('지도 테이블에 붙이기: 1 cm² 당 $1', lastSt && lastSt.earned === lastSt.cm2 && lastSt.balance === lastSt.cm2, JSON.stringify(lastSt && { cm2: lastSt.cm2, earned: lastSt.earned, bal: lastSt.balance }));
+lastSt = sticks[sticks.length - 1];
+{
+  const totCm2 = sticks.reduce((n, e) => n + e.cm2, 0), totEarn = sticks.reduce((n, e) => n + e.earned, 0);
+  ok('지도 테이블에 붙이기: 1 cm² 당 $1', sticks.length > 0 && sticks.every((e) => e.earned === e.cm2) && totEarn === totCm2 && !!lastSt && lastSt.balance === totEarn, JSON.stringify({ events: sticks.length, totCm2, totEarn, bal: lastSt && lastSt.balance }));
+}
 ok('붙인 뒤 가방 비움', lastSt && lastSt.carried === 0, JSON.stringify(lastSt && { carried: lastSt.carried, stuck: lastSt.stuck }));
 savedPeeled = lastSt ? lastSt.stuck : 0; savedBal = lastSt ? lastSt.balance : 0;
 ok('스틱 이벤트에 국가 진행(ctry.stuck) 반영', !!(lastSt && lastSt.ctry && lastSt.ctry.stuck >= savedPeeled));
@@ -149,16 +163,16 @@ if (DBURL) {
   }
   // 이번 검수에서 벗긴 만큼만 되돌린다: 국가 진행 차감 · 새로 생긴/바뀐 청크 마스크 복원
   const pr = await sql.query(`SELECT peeled_cm2, pumped_cm2, stuck_cm2 FROM peel_country_progress WHERE country_code = $1`, [COUNTRY]);
-  const peeledNow = Number(pr[0]?.peeled_cm2 || 0), pumpedNow = Number(pr[0]?.pumped_cm2 || 0), stuckNow = Number(pr[0]?.stuck_cm2 || 0);
-  const peeledBack = Math.max(0, peeledNow - savedPeeled), stuckBack = Math.max(0, stuckNow - savedPeeled);
-  if (peeledBack === 0 && pumpedNow === 0 && stuckBack === 0) await sql.query(`DELETE FROM peel_country_progress WHERE country_code = $1`, [COUNTRY]);
-  else await sql.query(`UPDATE peel_country_progress SET peeled_cm2 = $2, stuck_cm2 = $3 WHERE country_code = $1`, [COUNTRY, peeledBack, stuckBack]);
+  const peeledNow = Number(pr[0]?.peeled_cm2 || 0);
+  // 검수 전 DB 상태로 정확히 되돌린다
+  if (before.peeled === 0 && before.pumped === 0 && before.stuck === 0) await sql.query(`DELETE FROM peel_country_progress WHERE country_code = $1`, [COUNTRY]);
+  else await sql.query(`UPDATE peel_country_progress SET peeled_cm2 = $2, pumped_cm2 = $3, stuck_cm2 = $4 WHERE country_code = $1`, [COUNTRY, before.peeled, before.pumped, before.stuck]);
   if (before.chunks === 0) await sql.query(`DELETE FROM peel_world_chunks WHERE country_code = $1`, [COUNTRY]);
-  // 서버 메모리에도 검수 흔적이 남지 않도록 안내 (Render 재시작 시 DB에서 다시 로드)
   const leftP = await sql.query(`SELECT COUNT(*)::int AS n FROM peel_world_players WHERE client_id = $1`, [CID]);
   const leftC = await sql.query(`SELECT COUNT(*)::int AS n FROM peel_world_chunks WHERE country_code = $1`, [COUNTRY]);
-  ok('검수 플레이어·청크 행 정리 완료', leftP[0].n === 0 && (before.chunks > 0 || leftC[0].n === 0), JSON.stringify({ players: leftP[0].n, chunksLeft: leftC[0].n, restoredTo: before }));
-  console.log('  정리 결과: peeled ' + peeledNow + '→' + peeledBack + ' · chunks ' + leftC[0].n + ' (검수 전 ' + before.chunks + ')');
+  const after = await sql.query(`SELECT COUNT(*)::int AS n FROM peel_country_progress WHERE country_code = $1`, [COUNTRY]);
+  ok('검수 플레이어·청크·진행 행 정리 완료(검수 전 상태로 복원)', leftP[0].n === 0 && (before.chunks > 0 || leftC[0].n === 0) && (before.peeled > 0 || after[0].n === 0), JSON.stringify({ players: leftP[0].n, chunksLeft: leftC[0].n, progressLeft: after[0].n, restoredTo: before }));
+  console.log('  정리 결과: 테스트 중 peeled ' + peeledNow + ' → 검수 전 ' + before.peeled + ' · chunks ' + leftC[0].n + ' (검수 전 ' + before.chunks + ')');
 }
 console.log(`\n=== 라이브 검증: ${pass} passed, ${fail} failed ===`);
 if (fail) { console.log('실패:', fails); process.exit(1); }
