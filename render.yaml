@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: peel-earth-3d
+    runtime: node
+    plan: free
+    region: virginia
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: NODE_VERSION
+        value: 20.18.1
+      - key: DATABASE_URL
+        sync: false
